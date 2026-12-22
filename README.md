@@ -1,69 +1,96 @@
 # Algo Visualizer
 
-Watch algorithms run step by step, forwards and backwards, with a plain sentence explaining each move. Ready so far:
+**Watch algorithms think, one line at a time.**
 
-- **Sorting:** bubble, selection, insertion, shell, merge, quick, heap, counting, radix and bucket sort.
-- **Searching:** linear and binary search.
-- **Trees:** binary search tree insert, depth-first traversal (preorder, inorder, postorder) and level-order traversal.
-- **Graphs:** breadth-first and depth-first search, topological sort, Dijkstra, Bellman-Ford and Floyd-Warshall shortest paths, and Kruskal's and Prim's minimum spanning trees.
+Algo Visualizer runs real code and shows you every step: the line that just ran, a plain sentence saying what it did, and an animation of the data it changed. Step forwards and backwards, scrub to any moment, or try your own input.
 
-Built with React, TypeScript, Vite, Tailwind, Motion and Zustand.
+![Merge sort, partway through merging two halves](docs/merge-sort.png)
+
+## Why it's different
+
+- **The code you see is the code that runs.** Each page traces its listing like a debugger, so the highlighted line can never drift from the animation.
+- **One plain sentence per step.** "12 is bigger than 9, so it moves right." No jargon, no guessing what just happened.
+- **Iterative and recursive, side by side.** Where both make sense, switch between them and watch the call stack grow and unwind.
+- **Code that carries to any language.** Listings use only loops, ifs, indexing and `.length`. No `push`, `map` or other built-ins hide the real work.
+- **Your input, your pace.** Type your own numbers, graph or tree, or press Random. Play at 0.5x to 16x, step one line at a time, or drag the slider.
+- **Calm motion.** Soft springs with very little bounce, and each move finishes before the next one starts.
+
+![Dijkstra's shortest path, with distances under each node](docs/dijkstra.png)
+
+## What's inside
+
+| Group | Algorithms |
+| --- | --- |
+| **Sorting** | Bubble sort, selection sort, insertion sort, shell sort, merge sort, quicksort, heap sort, counting sort, radix sort, bucket sort |
+| **Searching** | Linear search, binary search |
+| **Trees** | Binary search tree insert, depth-first traversal (preorder, inorder, postorder), level-order traversal |
+| **Graphs** | Breadth-first search, depth-first search, topological sort, Dijkstra, Bellman-Ford, Floyd-Warshall, Kruskal's minimum spanning tree, Prim's minimum spanning tree |
+
+Every page also shows the best and worst time, the extra space, and one more fact worth knowing, such as whether a sort is stable.
 
 ## Run it
 
-Needs Node 20.19 or newer.
+You need Node 20.19 or newer.
 
 ```bash
+git clone https://github.com/kennizen/algoviz.git
+cd algoviz
 npm install
-npm run dev        # http://localhost:3000
-npm test
-npm run lint
-npm run build
+npm run dev
 ```
+
+Then open http://localhost:3000.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the dev server on port 3000 |
+| `npm test` | Runs the tests once |
+| `npm run test:watch` | Runs the tests on every change |
+| `npm run lint` | Lints with oxlint |
+| `npm run build` | Type checks and builds into `dist` |
+| `npm run preview` | Serves the build locally |
 
 ## How it works
 
-The code shown on the page is the code that runs. `traceListing()` adds a pause before every line that does work, including each check of a loop condition, then runs the listing like a debugger stepping through it. Each pause records the line and the watched variables. Every line that runs becomes one step: the line, a sentence saying what it did, and a picture of the data after it ran.
-
 ```
-listing  ->  traceListing()  ->  stops  ->  traced() explains and draws  ->  Step[]  ->  player (an index)  ->  React
+listing  →  traceListing()  →  stops  →  traced() explains and draws  →  Step[]  →  player  →  React
 ```
 
-`record()` collects every step before anything is drawn. Playing, stepping back and scrubbing are then all the same operation: changing an index. The cost is memory, one snapshot per step, which is small at the 16-item limit.
-
-Every value keeps an id for the whole run. The stage uses it to follow a bar as it moves, so the animation comes from the data and no algorithm contains animation code.
+1. **Trace.** `traceListing()` adds a pause before every line that does work, including each check of a loop condition. Then it runs the listing. Each pause records the line and the variables being watched.
+2. **Explain and draw.** `traced()` turns each pause into a step: the line's id, a sentence from the algorithm's `explain`, and a picture of the data from its `draw`.
+3. **Record.** `record()` collects every step before anything is drawn. Playing, stepping back and scrubbing are then all the same thing: moving an index.
+4. **Animate.** Every value keeps an id for the whole run, so the stage can follow it as it moves. The animation comes from the data. No algorithm contains animation code.
 
 | Folder | What it holds |
 | --- | --- |
-| `src/engine` | Step types, the tracer, recorder, player and input parsing. No React, no algorithm knowledge. |
-| `src/algorithms` | One file per algorithm, the frame that sorts and searches draw with, and the sidebar catalog. |
-| `src/components` | Sidebar, stages and controls. `Visualizer` is the page; `SortVisualizer`, `SearchVisualizer`, `TreeVisualizer` and `GraphVisualizer` add their own stage, facts and input form. |
+| `src/engine` | The tracer, recorder, player, step types and input parsing. No React and no knowledge of any algorithm. |
+| `src/algorithms` | One file per algorithm, the frames each kind of page draws with, the sidebar catalog, and the tests. |
+| `src/components` | The page (`Visualizer`), the stages that draw bars, graphs and trees, the controls and the input forms. |
 
-## Add a sorting algorithm
+## Add an algorithm
 
-1. Create `src/algorithms/<name>.ts`. Write the code listing and give every line that runs an `id`. Then write `explain`, one sentence per line id, and `draw`, which turns the listing's variables into a `SortFrame`. Pass them to `traced()` to get the `run` function.
-2. Export it as a `SortAlgorithm` and add it to `sorts` in `catalog.ts`.
-3. Give its sidebar entry a `slug`.
+1. **Write the listing.** Create `src/algorithms/<name>.ts` and write the code as a list of lines. Give every line that runs an `id`.
+2. **Explain it.** Write `explain`, which gives one sentence for each line id, and `draw`, which turns the listing's variables into a frame. Pass both to `traced()` to get the `run` function.
+3. **Register it.** Export it and add it to the right list in `catalog.ts` (`sorts`, `searches`, `trees` or `graphs`), with a sidebar entry and a `slug`.
 
-The page shows the listing beside the animation and highlights the line that ran. A switch above it picks the iterative or recursive version, and that switch changes the animation too, because each step points at a line of one listing. `pageVariant` sets which version a page starts on.
+The page, controls and code panel all work from that.
 
-The page, animation, controls and tests all work from that. The tests check every step, and also run each listing to prove that it sorts.
+### Rules for listings
 
-## Add a searching algorithm
+- Keep them simple enough to follow at a glance, with descriptive names and no bitwise tricks.
+- Keep them bare bones: loops, ifs, indexing and `.length` only. `Math.floor` is fine for integer division.
+- Keep every line at most 56 characters, so it fits the code panel without scrolling sideways.
+- Put the iterative version first. If a sensible recursive version exists, add it too.
 
-The same, with three differences:
+The tests check all of this. They also run every listing as plain JavaScript, compare it against a separately written answer, and check that every step points at a real line.
 
-- Export it as a `SearchAlgorithm` and add it to `searches` in `catalog.ts`. Set `needsSorted`.
-- Its input is a list and a target. Give `traced()` an `args` function that passes both, and a `finish` function for the last step's variables.
-- `draw` sets the frame's `target`, which the stage draws as a dashed line at that height, so each bar can be read against it.
+### Graph algorithms
 
-## Add a graph algorithm
+- **Input shape.** Pick the shape that suits the listing: `adjacency()` for neighbour lists, `weightedAdjacency()` with weights, `outgoing()` for one-way edges, or `edgeList()` for a plain list of edges.
+- **Input options.** Set what the input needs on the `GraphAlgorithm`: `weighted`, `directed`, `negativeWeights`, `acyclic`, `usesStart` and `maxNodes`. The input form and its Random button follow them.
+- **Layout.** Nodes sit in fixed places from `LAYOUT`, so a graph always looks the same. Random graphs only use the short edges in `NEARBY`.
+- **Nested data.** The tracer copies lists one level deep. If a listing changes nested lists or objects, as Floyd-Warshall's table does, follow those changes in the context, line by line.
 
-Graphs draw with `GraphFrame` from `graph-frame.ts`, and `GraphStage` draws the nodes, edges, waiting list and visit order. A frame can give its own `strips` instead, mark edges as `directed`, and carry a distance `matrix`, as Floyd-Warshall's does.
+## Built with
 
-- The listing takes the graph in the shape that suits it: `adjacency()` for neighbour lists, `weightedAdjacency()` with weights, `outgoing()` for one-way edges, or `edgeList()` for a plain list of edges.
-- Say what the input needs on the `GraphAlgorithm`: `weighted`, `directed`, `negativeWeights`, `acyclic`, `usesStart` and `maxNodes`. The input form and its Random button follow them.
-- Nodes sit in fixed places from `LAYOUT`, so a graph always looks the same. Random graphs only use the short edges in `NEARBY`.
-- `explain` keeps a `GraphView` up to date, and `draw` hands it to `drawGraph()`, or builds the frame itself with `placeNodes()`.
-- The tracer copies lists one level deep. If the listing changes nested lists or objects, as Floyd-Warshall's table does, follow the changes in the context line by line instead of reading them from the variables.
-- Export it as a `GraphAlgorithm` and add it to `graphs` in `catalog.ts`.
+React 19, TypeScript, Vite, Tailwind CSS 4, Motion, Zustand and React Router. Tests use Vitest, and linting uses oxlint.
