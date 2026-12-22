@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Tones are named after what a bar is doing, never after its hue. */
+:root {
+  /* Light only for now. The dark values below are unused until dark mode is redesigned. */
+  color-scheme: light;
+  --bg: light-dark(#eaf0ef, #0f181b);
+  --surface: light-dark(#fbfdfc, #172327);
+  --panel: light-dark(#dce6e5, #1c2b30);
+  --ink: light-dark(#1b2c31, #e3eeec);
+  --muted: light-dark(#50666b, #93a9ad);
+  --line: light-dark(#cddad9, #2a3c42);
+  --keyword: light-dark(#7a4a92, #c9a2dc);
+  --danger: light-dark(#ad2f28, #f0958d);
+  /* The main button and the slider: dark ink with light text. */
+  --accent: light-dark(#1b2c31, #a78bfa);
+  --on-accent: light-dark(#eaf0ef, #120f24);
+  /* Behind the chosen page and the code line that just ran. */
+  --highlight: light-dark(#dce6e5, #3a3017);
+  --focus: light-dark(#5474c4, #8ba7ec);
+  --tone-idle: light-dark(#9fb5b9, #49616a);
+  --tone-active: light-dark(#4d6a72, #a9c3c8);
+  --tone-current: light-dark(#5474c4, #8ba7ec);
+  --tone-compare: light-dark(#cf7f3c, #eda868);
+  --tone-left: light-dark(#5474c4, #8ba7ec);
+  --tone-right: light-dark(#a0609f, #d397d1);
+  --tone-pivot: light-dark(#c0504a, #f28b82);
+  --tone-sorted: light-dark(#35907b, #62bfa8);
+  --tone-found: light-dark(#35907b, #62bfa8);
+  --tone-ruledOut: light-dark(#cbd8d9, #2c3d43);
+  --tone-waiting: light-dark(#a0609f, #d397d1);
+  --tone-visited: light-dark(#35907b, #62bfa8);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-keyword: var(--keyword);
+  --color-danger: var(--danger);
+  --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
+  --color-on-accent: var(--on-accent);
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The step slider. Browsers draw the unfilled track dark, so it is drawn here: accent up to the thumb, light grey after. */
+.step-slider {
+  appearance: none;
+  background: transparent;
+}
+
+.step-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--accent) var(--progress, 0%), var(--panel) var(--progress, 0%));
+}
+
+.step-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--panel);
+}
+
+.step-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+.step-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 2px solid var(--surface);
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 1px 2px rgb(20 33 61 / 0.25);
+}
+
+.step-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 1px 2px rgb(20 33 61 / 0.25);
+}
+
+dialog::backdrop {
+  background: rgb(10 20 23 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0s !important;
+  }
+}
