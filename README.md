@@ -6,7 +6,7 @@ Algo Visualizer runs real code and shows you every step: the line that just ran,
 
 ![Merge sort, partway through merging two halves](docs/merge-sort.png)
 
-## Why it's different
+## Features
 
 - **The code you see is the code that runs.** Each page traces its listing like a debugger, so the highlighted line can never drift from the animation.
 - **One plain sentence per step.** "12 is bigger than 9, so it moves right." No jargon, no guessing what just happened.
@@ -32,9 +32,9 @@ Every page also shows the best and worst time, the extra space, and one more fac
 
 You need Node 20.19 or newer.
 
+From the project folder:
+
 ```bash
-git clone https://github.com/kennizen/algoviz.git
-cd algoviz
 npm install
 npm run dev
 ```
