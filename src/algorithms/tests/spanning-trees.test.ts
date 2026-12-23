@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
-import { edgeKey, edgeList, weightedAdjacency, type GraphFrame, type GraphInput, type WeightedEdge } from "./graph-frame";
-import { kruskal } from "./kruskal";
-import { prim } from "./prim";
+import { edgeKey, edgeList, weightedAdjacency, type GraphFrame, type GraphInput, type WeightedEdge } from "../graph-frame";
+import { kruskal } from "../kruskal";
+import { prim } from "../prim";
 import { expectBareBones, expectFitsPanel, randomGraphs, runListing, seededRandom } from "./test-helpers";
 
 const random = seededRandom(20261228);

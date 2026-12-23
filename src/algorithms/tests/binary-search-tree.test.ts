@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
-import { binarySearchTree } from "./binary-search-tree";
-import { buildTree, MAX_TREE_DEPTH, treeDepth, type TreeInput, type TreeNode } from "./tree";
+import { binarySearchTree } from "../binary-search-tree";
+import { buildTree, MAX_TREE_DEPTH, treeDepth, type TreeInput, type TreeNode } from "../tree";
 import { expectBareBones, expectFitsPanel, runListing, seededRandom } from "./test-helpers";
 
 const random = seededRandom(20261229);

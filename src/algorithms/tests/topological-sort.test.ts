@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { findCycle, parseEdges } from "@/engine/parse-graph";
 import { record } from "@/engine/record";
-import { outgoing, type GraphInput } from "./graph-frame";
+import { outgoing, type GraphInput } from "../graph-frame";
 import { expectBareBones, expectFitsPanel, randomGraphs, runListing, seededRandom } from "./test-helpers";
-import { topologicalSort } from "./topological-sort";
+import { topologicalSort } from "../topological-sort";
 
 const random = seededRandom(20261226);
 const inputs: GraphInput[] = [topologicalSort.sample!, { nodeCount: 2, edges: [[1, 0]], start: 0 }, ...randomGraphs(random, 40, { directed: true, acyclic: true })];

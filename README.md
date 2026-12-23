@@ -63,8 +63,8 @@ listing  →  traceListing()  →  stops  →  traced() explains and draws  → 
 
 | Folder | What it holds |
 | --- | --- |
-| `src/engine` | The tracer, recorder, player, step types and input parsing. No React and no knowledge of any algorithm. |
-| `src/algorithms` | One file per algorithm, the frames each kind of page draws with, the sidebar catalog, and the tests. |
+| `src/engine` | The tracer, recorder, player, step types and input parsing. No React and no knowledge of any algorithm. Its tests are in `src/engine/tests`. |
+| `src/algorithms` | One file per algorithm, the frames each kind of page draws with, and the sidebar catalog. Its tests are in `src/algorithms/tests`. |
 | `src/components` | The page (`Visualizer`), the stages that draw bars, graphs and trees, the controls and the input forms. |
 
 ## Add an algorithm

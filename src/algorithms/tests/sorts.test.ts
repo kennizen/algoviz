@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
-import { bubbleSort } from "./bubble-sort";
-import { catalog, pages } from "./catalog";
-import { graphs } from "./graph-list";
-import { searches } from "./search-list";
-import { sorts } from "./sort-list";
-import { trees } from "./tree-list";
-import { heapSort } from "./heap-sort";
-import { insertionSort } from "./insertion-sort";
-import { mergeSort } from "./merge-sort";
-import { quickSort } from "./quick-sort";
-import type { SortFrame } from "./sort-frame";
+import { bubbleSort } from "../bubble-sort";
+import { catalog, pages } from "../catalog";
+import { graphs } from "../graph-list";
+import { searches } from "../search-list";
+import { sorts } from "../sort-list";
+import { trees } from "../tree-list";
+import { heapSort } from "../heap-sort";
+import { insertionSort } from "../insertion-sort";
+import { mergeSort } from "../merge-sort";
+import { quickSort } from "../quick-sort";
+import type { SortFrame } from "../sort-frame";
 import { expectBareBones, expectFitsPanel, runListing, seededRandom } from "./test-helpers";
 
 const random = seededRandom(20261222);

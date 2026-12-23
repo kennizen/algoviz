@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
-import { binarySearch } from "./binary-search";
-import { linearSearch } from "./linear-search";
-import { searches } from "./search-list";
-import type { SearchInput } from "./sort-frame";
+import { binarySearch } from "../binary-search";
+import { linearSearch } from "../linear-search";
+import { searches } from "../search-list";
+import type { SearchInput } from "../sort-frame";
 import { expectBareBones, expectFitsPanel, runListing, seededRandom } from "./test-helpers";
 
 const random = seededRandom(20261223);

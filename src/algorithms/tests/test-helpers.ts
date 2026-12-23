@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import type { CodeLine } from "@/engine/types";
-import { MAX_NODES, NEARBY, type GraphInput } from "./graph-frame";
+import { MAX_NODES, NEARBY, type GraphInput } from "../graph-frame";
 
 /** A seeded random number generator (Park-Miller), so every run tests the same lists. */
 export function seededRandom(seed: number) {

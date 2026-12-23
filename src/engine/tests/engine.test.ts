@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseNumbers, parseTarget } from "./parse-numbers";
-import { createPlayer } from "./player";
-import { record } from "./record";
-import { traceListing } from "./trace";
-import type { Step } from "./types";
+import { parseNumbers, parseTarget } from "../parse-numbers";
+import { createPlayer } from "../player";
+import { record } from "../record";
+import { traceListing } from "../trace";
+import type { Step } from "../types";
 
 const steps: Step<number>[] = [0, 1, 2].map((n) => ({ state: n, line: "x", note: "" }));
 

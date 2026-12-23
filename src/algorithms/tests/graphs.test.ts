@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { parseEdges, parseStart } from "@/engine/parse-graph";
 import { record } from "@/engine/record";
-import { breadthFirstSearch } from "./breadth-first-search";
-import { depthFirstSearch } from "./depth-first-search";
-import { dijkstra } from "./dijkstra";
-import { adjacency, MAX_NODES, NEARBY, weightedAdjacency, type GraphInput } from "./graph-frame";
+import { breadthFirstSearch } from "../breadth-first-search";
+import { depthFirstSearch } from "../depth-first-search";
+import { dijkstra } from "../dijkstra";
+import { adjacency, MAX_NODES, NEARBY, weightedAdjacency, type GraphInput } from "../graph-frame";
 import { expectBareBones, expectFitsPanel, runListing, seededRandom } from "./test-helpers";
 
 const random = seededRandom(20261224);

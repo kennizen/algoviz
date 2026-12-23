@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
-import { bellmanFord } from "./bellman-ford";
-import { floydWarshall } from "./floyd-warshall";
-import { edgeList, type GraphInput } from "./graph-frame";
+import { bellmanFord } from "../bellman-ford";
+import { floydWarshall } from "../floyd-warshall";
+import { edgeList, type GraphInput } from "../graph-frame";
 import { expectBareBones, expectFitsPanel, randomGraphs, runListing, seededRandom } from "./test-helpers";
 
 const random = seededRandom(20261227);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
-import { levelOrderTraversal } from "./level-order";
-import { buildTree, MAX_TREE_DEPTH, treeDepth, type TreeInput, type TreeNode } from "./tree";
-import { depthFirstTraversal } from "./tree-traversal";
+import { levelOrderTraversal } from "../level-order";
+import { buildTree, MAX_TREE_DEPTH, treeDepth, type TreeInput, type TreeNode } from "../tree";
+import { depthFirstTraversal } from "../tree-traversal";
 import { expectBareBones, expectFitsPanel, runListing, seededRandom } from "./test-helpers";
 
 const random = seededRandom(20261225);
