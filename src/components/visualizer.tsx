@@ -21,14 +21,23 @@ interface Props<Input, State> {
   count: (state: State) => { value: number; label: string };
   /** More facts for the header, after the time and space. Each one a <div> with a <dt> and a <dd>. */
   facts?: ReactNode;
-  /** The form under the animation. It calls run with the new input. */
-  input: (run: (next: Input) => void) => ReactNode;
+  /**
+   * The form under the animation. It calls run with the new input.
+   * It also gets the input now playing and the operation chosen, for data structures.
+   */
+  input: (run: (next: Input) => void, now: { current: Input; operation: string }) => ReactNode;
 }
 
 /** The page for every algorithm: the animation, its sentence, the controls, the code and the input. */
 export function Visualizer<Input, State>({ algorithm, initial, stage, count, facts, input }: Props<Input, State>) {
-  const [variantId, setVariantId] = useState(algorithm.pageVariant ?? algorithm.variants[0].id);
-  const variant = algorithm.variants.find((v) => v.id === variantId) ?? algorithm.variants[0];
+  // An algorithm is a data structure with one operation: itself.
+  const operations = algorithm.operations ?? [{ id: "run", label: algorithm.name, time: algorithm.time, variants: algorithm.variants }];
+  const [operationId, setOperationId] = useState(operations[0].id);
+  const operation = operations.find((o) => o.id === operationId) ?? operations[0];
+  const [variantId, setVariantId] = useState(algorithm.pageVariant ?? operation.variants[0].id);
+  // An operation without the chosen version, such as no recursive one, plays its first. The choice is kept for the next.
+  const variantOf = (of: typeof operation) => of.variants.find((v) => v.id === variantId) ?? of.variants[0];
+  const variant = variantOf(operation);
   const [current, setCurrent] = useState(initial);
   const [player] = useState(() => createPlayer(record(variant, initial)));
   // The page reads no step itself. Only the parts that change with each step subscribe to it, below.
@@ -40,9 +49,18 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
 
   // Steps point at lines of one listing, so switching the code also switches the animation.
   const chooseVariant = (id: string) => {
-    const next = algorithm.variants.find((v) => v.id === id) ?? algorithm.variants[0];
+    const next = operation.variants.find((v) => v.id === id) ?? operation.variants[0];
     setVariantId(next.id);
     player.getState().load(record(next, current));
+  };
+
+  // A new operation plays at once, on the same structure, with its argument fitted to it.
+  const chooseOperation = (id: string) => {
+    const next = operations.find((o) => o.id === id) ?? operations[0];
+    const input = next.adapt ? next.adapt(current) : current;
+    setOperationId(next.id);
+    setCurrent(input);
+    player.getState().load(record(variantOf(next), input));
   };
 
   // Kept the same between renders, so the input form does not redraw on every step.
@@ -54,7 +72,8 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
     [player, variant],
   );
 
-  const variantOptions = algorithm.variants.map((v) => ({ value: v.id, label: v.label }));
+  const variantOptions = operation.variants.map((v) => ({ value: v.id, label: v.label }));
+  const operationOptions = operations.map((o) => ({ value: o.id, label: o.label }));
 
   return (
     // From lg up the page is exactly the window's height and never scrolls. The bars take whatever height is left.
@@ -71,8 +90,8 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
           <p className="mt-1.5 text-muted lg:mt-1 lg:text-sm">{algorithm.summary}</p>
         </div>
         <dl className="flex gap-7 text-sm lg:gap-6">
-          <div><dt className="text-muted">Best time</dt><dd className="font-mono">{algorithm.time.best}</dd></div>
-          <div><dt className="text-muted">Worst time</dt><dd className="font-mono">{algorithm.time.worst}</dd></div>
+          <div><dt className="text-muted">Best time</dt><dd className="font-mono">{operation.time.best}</dd></div>
+          <div><dt className="text-muted">Worst time</dt><dd className="font-mono">{operation.time.worst}</dd></div>
           <div><dt className="text-muted">Extra space</dt><dd className="font-mono">{variant.space}</dd></div>
           {facts}
         </dl>
@@ -121,8 +140,16 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
           </div>
         </aside>
 
-        <div className="lg:shrink-0 xl:col-start-1 xl:row-start-2">
-          <InputSlot input={input} run={run} />
+        <div className="flex flex-col gap-3 lg:shrink-0 xl:col-start-1 xl:row-start-2">
+          {operationOptions.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="text-sm font-medium">Operation</span>
+              <Tooltip label="Changes both the code and the animation" align="start">
+                <Segmented legend="Operation" options={operationOptions} value={operation.id} onChange={chooseOperation} />
+              </Tooltip>
+            </div>
+          ) : null}
+          <InputSlot input={input} run={run} current={current} operation={operation.id} />
         </div>
       </div>
     </motion.div>

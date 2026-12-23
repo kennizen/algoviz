@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
 import { bubbleSort } from "../bubble-sort";
 import { catalog, pages } from "../catalog";
-import { graphs } from "../graph-list";
-import { searches } from "../search-list";
-import { sorts } from "../sort-list";
-import { trees } from "../tree-list";
+import { sorts } from "./every-page";
 import { heapSort } from "../heap-sort";
 import { insertionSort } from "../insertion-sort";
 import { mergeSort } from "../merge-sort";
@@ -134,12 +131,11 @@ it("every page plays a version that exists", () => {
   expect(mergeSort.pageVariant).toBe("recursive");
 });
 
-it("every sidebar link has a page of its kind", () => {
-  const lists = { sort: sorts, search: searches, tree: trees, graph: graphs };
-  for (const { slug, kind } of pages) {
-    expect(lists[kind].map((algorithm) => algorithm.slug)).toContain(slug);
+it("every sidebar link loads its own algorithm", async () => {
+  for (const { slug, load } of pages) {
+    expect((await load()).slug).toBe(slug);
   }
   const linked = catalog.flatMap((section) => section.groups.flatMap((g) => g.items.flatMap((item) => item.slug ?? [])));
   expect(pages).toHaveLength(linked.length);
-  expect(pages).toHaveLength(sorts.length + searches.length + trees.length + graphs.length);
+  expect(new Set(linked).size).toBe(linked.length);
 });

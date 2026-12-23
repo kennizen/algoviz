@@ -1,5 +1,4 @@
 import type { TreeAlgorithm, TreeInput as Input } from "@/algorithms/tree";
-import { trees } from "@/algorithms/tree-list";
 import { GraphStage } from "./graph-stage";
 import { TreeInput } from "./tree-input";
 import { Visualizer } from "./visualizer";
@@ -7,15 +6,11 @@ import { Visualizer } from "./visualizer";
 /** Four full levels but one, so every traversal order is easy to tell apart. Inorder gives them sorted. */
 const DEFAULT_INPUT: Input = { values: [50, 30, 70, 20, 40, 60, 80, 35, 65] };
 
-/** The same tree, and a value that goes left, right, then right again to a new place under 40. */
-const INSERT_INPUT: Input = { ...DEFAULT_INPUT, insert: 45 };
-
 export function TreeVisualizer({ tree }: { tree: TreeAlgorithm }) {
-  const initial = tree.inserts ? INSERT_INPUT : DEFAULT_INPUT;
   return (
     <Visualizer
       algorithm={tree}
-      initial={initial}
+      initial={DEFAULT_INPUT}
       stage={(frame, duration) => <GraphStage frame={frame} duration={duration} />}
       count={(frame) => frame.count ?? { value: frame.order.length, label: "visited" }}
       facts={
@@ -24,15 +19,13 @@ export function TreeVisualizer({ tree }: { tree: TreeAlgorithm }) {
           <dd>{tree.fact.value}</dd>
         </div>
       }
-      input={(run) => <TreeInput initial={initial} inserts={tree.inserts ?? false} onSubmit={run} />}
+      input={(run) => <TreeInput initial={DEFAULT_INPUT} onSubmit={run} />}
     />
   );
 }
 
-/** The page for one tree algorithm, found by its slug. The app loads this file only when a tree page opens. */
-export default function TreePage({ slug }: { slug: string }) {
-  const tree = trees.find((each) => each.slug === slug);
-  if (!tree) return null;
-  // The key gives each algorithm its own player, so nothing carries over.
-  return <TreeVisualizer key={slug} tree={tree} />;
+/** The page for one tree algorithm. The app downloads this file with the first page of its kind. */
+export default function Page({ algorithm }: { algorithm: TreeAlgorithm }) {
+  // The key gives each one its own player, so nothing carries over.
+  return <TreeVisualizer key={algorithm.slug} tree={algorithm} />;
 }

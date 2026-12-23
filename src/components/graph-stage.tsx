@@ -163,7 +163,7 @@ export function GraphStage({ frame, duration }: Props) {
 }
 
 /** A row of small tiles, such as the queue or the visit order. Tiles slide in and out as the list changes. */
-function Strip({ strip: { label, hint, items, byPosition, tone }, duration }: { strip: GraphStrip; duration: number }) {
+export function Strip({ strip: { label, hint, items, byPosition, tone }, duration }: { strip: GraphStrip; duration: number }) {
   const glide: Transition = { type: "spring", visualDuration: duration, bounce: 0.1 };
   return (
     <div className="min-w-0">

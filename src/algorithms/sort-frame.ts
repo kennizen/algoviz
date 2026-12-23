@@ -1,4 +1,4 @@
-import type { Algorithm, Step } from "@/engine/types";
+import type { Algorithm, Operation, Step } from "@/engine/types";
 
 /** What a bar means right now. The stage turns each tone into a colour. */
 export type Tone =
@@ -10,6 +10,11 @@ export interface PageAlgorithm<Input, State> extends Algorithm<Input, State> {
   /** The id of the variant the page plays. The first one if left out. */
   pageVariant?: string;
   legend: { tone: Tone; label: string }[];
+  /**
+   * For a data structure: the things it can do, each with its own listings. The page shows a switch between them.
+   * Left out, the page has one operation, made of the algorithm's own time and variants.
+   */
+  operations?: Operation<Input, State>[];
 }
 
 /** A value with an identity, so the stage can follow it as it moves. */

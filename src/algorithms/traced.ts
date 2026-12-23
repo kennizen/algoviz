@@ -30,6 +30,8 @@ interface Explainer<L, Context, Input, Frame> {
   args?: (input: Input) => unknown[];
   /** The variables the last step shows, from what the listing returned. By default, the returned list. */
   finish?: (returned: unknown, input: Input) => L;
+  /** Copy the watched values and the arguments all the way down at every stop. Data structures need it. */
+  deep?: boolean;
   /** Updates the context for this line and says, in one plain sentence, what it did. */
   explain: (stop: Stopped<L>, context: Context) => string;
   /** The picture after the line has run. */
@@ -46,8 +48,10 @@ export function traced<L extends Locals, Context, Input = number[], Frame = Sort
 ) {
   return function* run(input: Input): Generator<Step<Frame>, void, void> {
     const args = explainer.args ? explainer.args(input) : [traceable(input as unknown as number[])];
-    const { stops, returned } = traceListing(code, explainer.watch, args);
-    const finished = explainer.finish ? explainer.finish(returned, input) : ({ list: returned } as unknown as L);
+    const { stops, returned, end } = traceListing(code, explainer.watch, args, { deep: explainer.deep });
+    const fromReturn = explainer.finish ? explainer.finish(returned, input) : ({ list: returned } as unknown as L);
+    // A deep trace also knows the structure as the listing left it, as $args, and its answer, as $returned.
+    const finished = end ? ({ ...fromReturn, ...end } as L) : fromReturn;
     const context = explainer.start(input);
 
     for (let n = 0; n < stops.length; n++) {

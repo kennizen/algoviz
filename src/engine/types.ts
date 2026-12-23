@@ -30,3 +30,16 @@ export interface Algorithm<Input, State> {
   time: { best: string; worst: string };
   variants: Variant<Input, State>[];
 }
+
+/**
+ * One thing a data structure can do, such as push or pop. Each operation has its own listings,
+ * and its own cost.
+ */
+export interface Operation<Input, State> {
+  id: string;
+  label: string;
+  time: { best: string; worst: string };
+  variants: Variant<Input, State>[];
+  /** Fits the input to this operation when the page switches to it, such as picking a value that is there to delete. */
+  adapt?: (input: Input) => Input;
+}

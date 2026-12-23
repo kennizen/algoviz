@@ -8,8 +8,6 @@ export const MAX_TREE_NODES = 15;
 /** The numbers, in the order they go into a binary search tree. */
 export interface TreeInput {
   values: number[];
-  /** The value to add, for algorithms that change the tree. */
-  insert?: number;
 }
 
 /** A node as the listings see it. Values are unique, so a value names its node. */
@@ -100,6 +98,4 @@ export function drawTree(root: TreeNode | null, view: TreeView, waiting: GraphFr
 export type TreeAlgorithm = PageAlgorithm<TreeInput, GraphFrame> & {
   /** One more fact for the page's header, such as what holds the nodes waiting their turn. */
   fact: { label: string; value: string };
-  /** True when the algorithm adds a value, so the page asks for one. */
-  inserts?: boolean;
 };
