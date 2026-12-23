@@ -1,4 +1,5 @@
 import type { TreeAlgorithm, TreeInput as Input } from "@/algorithms/tree";
+import { trees } from "@/algorithms/tree-list";
 import { GraphStage } from "./graph-stage";
 import { TreeInput } from "./tree-input";
 import { Visualizer } from "./visualizer";
@@ -26,4 +27,12 @@ export function TreeVisualizer({ tree }: { tree: TreeAlgorithm }) {
       input={(run) => <TreeInput initial={initial} inserts={tree.inserts ?? false} onSubmit={run} />}
     />
   );
+}
+
+/** The page for one tree algorithm, found by its slug. The app loads this file only when a tree page opens. */
+export default function TreePage({ slug }: { slug: string }) {
+  const tree = trees.find((each) => each.slug === slug);
+  if (!tree) return null;
+  // The key gives each algorithm its own player, so nothing carries over.
+  return <TreeVisualizer key={slug} tree={tree} />;
 }

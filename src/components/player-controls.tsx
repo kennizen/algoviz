@@ -9,8 +9,13 @@ const button =
   "h-11 rounded-xl border border-line bg-surface px-4 text-sm font-medium transition-colors hover:border-muted disabled:text-muted disabled:opacity-60 disabled:hover:border-line";
 
 export function PlayerControls<State>({ player }: { player: StoreApi<PlayerState<State>> }) {
-  const { index, steps, playing, speed, toggle, seek, setSpeed } = useStore(player);
-  const last = steps.length - 1;
+  // Only the values drawn here, so a new list of steps alone does not redraw the controls.
+  const index = useStore(player, (s) => s.index);
+  const stepCount = useStore(player, (s) => s.steps.length);
+  const playing = useStore(player, (s) => s.playing);
+  const speed = useStore(player, (s) => s.speed);
+  const { toggle, seek, setSpeed } = player.getState();
+  const last = stepCount - 1;
 
   return (
     <div className="space-y-4 lg:space-y-2">
@@ -22,13 +27,13 @@ export function PlayerControls<State>({ player }: { player: StoreApi<PlayerState
           value={index}
           onChange={(e) => seek(Number(e.target.value))}
           aria-label="Step"
-          aria-valuetext={`Step ${index + 1} of ${steps.length}`}
+          aria-valuetext={`Step ${index + 1} of ${stepCount}`}
           className="step-slider h-6 min-w-0 flex-1"
           // How much of the track is filled. The stylesheet draws the rest in a light grey.
           style={{ "--progress": `${last > 0 ? (index / last) * 100 : 0}%` } as React.CSSProperties}
         />
         <span className="shrink-0 font-mono text-sm tabular-nums text-muted">
-          {index + 1} / {steps.length}
+          {index + 1} / {stepCount}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">

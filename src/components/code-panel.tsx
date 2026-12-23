@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import type { CodeLine } from "@/engine/types";
 
 const LINE_HEIGHT = 24;
@@ -12,6 +12,18 @@ function Highlighted({ text }: { text: string }) {
     n % 2 === 1 ? <span key={n} className="text-keyword">{part}</span> : part,
   );
 }
+
+/** One line of the listing. Memoised, so a new step redraws only the two lines whose highlight changed. */
+const Line = memo(function Line({ number, text, current }: { number: number; text: string; current: boolean }) {
+  return (
+    <span aria-current={current ? "step" : undefined} className="relative block px-3">
+      <span aria-hidden className="mr-3 inline-block w-5 text-right text-muted">
+        {number}
+      </span>
+      {text ? <Highlighted text={text} /> : " "}
+    </span>
+  );
+});
 
 export function CodePanel({ code, active }: { code: CodeLine[]; active: string }) {
   const activeIndex = code.findIndex((line) => line.id === active);
@@ -48,12 +60,7 @@ export function CodePanel({ code, active }: { code: CodeLine[]; active: string }
           transition={{ type: "spring", visualDuration: 0.35, bounce: 0.1 }}
         />
         {code.map((line, n) => (
-          <span key={n} aria-current={n === activeIndex ? "step" : undefined} className="relative block px-3">
-            <span aria-hidden className="mr-3 inline-block w-5 text-right text-muted">
-              {n + 1}
-            </span>
-            {line.text ? <Highlighted text={line.text} /> : " "}
-          </span>
+          <Line key={n} number={n + 1} text={line.text} current={n === activeIndex} />
         ))}
       </code>
     </pre>

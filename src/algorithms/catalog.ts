@@ -1,65 +1,29 @@
-import { bellmanFord } from "./bellman-ford";
-import { binarySearch } from "./binary-search";
-import { binarySearchTree } from "./binary-search-tree";
-import { breadthFirstSearch } from "./breadth-first-search";
-import { bubbleSort } from "./bubble-sort";
-import { bucketSort } from "./bucket-sort";
-import { countingSort } from "./counting-sort";
-import { depthFirstSearch } from "./depth-first-search";
-import { dijkstra } from "./dijkstra";
-import { floydWarshall } from "./floyd-warshall";
-import type { GraphAlgorithm } from "./graph-frame";
-import { heapSort } from "./heap-sort";
-import { insertionSort } from "./insertion-sort";
-import { kruskal } from "./kruskal";
-import { levelOrderTraversal } from "./level-order";
-import { linearSearch } from "./linear-search";
-import { mergeSort } from "./merge-sort";
-import { prim } from "./prim";
-import { quickSort } from "./quick-sort";
-import { radixSort } from "./radix-sort";
-import { selectionSort } from "./selection-sort";
-import { shellSort } from "./shell-sort";
-import { topologicalSort } from "./topological-sort";
-import type { TreeAlgorithm } from "./tree";
-import { depthFirstTraversal } from "./tree-traversal";
-import type { SearchAlgorithm, SortAlgorithm } from "./sort-frame";
-
-export const sorts: SortAlgorithm[] = [bubbleSort, selectionSort, insertionSort, shellSort, mergeSort, quickSort, heapSort, countingSort, radixSort, bucketSort];
-
-export const searches: SearchAlgorithm[] = [linearSearch, binarySearch];
-
-export const trees: TreeAlgorithm[] = [binarySearchTree, depthFirstTraversal, levelOrderTraversal];
-
-export const graphs: GraphAlgorithm[] = [
-  breadthFirstSearch,
-  depthFirstSearch,
-  topologicalSort,
-  dijkstra,
-  bellmanFord,
-  floydWarshall,
-  kruskal,
-  prim,
-];
-
-/** True when the slug has a page. */
-export function hasPage(slug: string) {
-  return [...sorts, ...searches, ...trees, ...graphs].some((algorithm) => algorithm.slug === slug);
-}
-
 export interface CatalogItem {
   name: string;
   /** Present once the page exists. Without it the sidebar shows the item as upcoming. */
   slug?: string;
 }
 
-/** Everything in the sidebar, in the order to learn it. */
-export const catalog: { title: string; groups: { title: string; items: CatalogItem[] }[] }[] = [
+/** Which page draws an algorithm. Each kind is loaded on its own, when first opened. */
+export type PageKind = "sort" | "search" | "tree" | "graph";
+
+export interface CatalogGroup {
+  title: string;
+  kind: PageKind;
+  items: CatalogItem[];
+}
+
+/**
+ * Everything in the sidebar, in the order to learn it.
+ * It holds names only, so the sidebar loads without any algorithm code.
+ */
+export const catalog: { title: string; groups: CatalogGroup[] }[] = [
   {
     title: "Algorithms",
     groups: [
       {
         title: "Sorting",
+        kind: "sort",
         items: [
           { name: "Bubble sort", slug: "bubble-sort" },
           { name: "Selection sort", slug: "selection-sort" },
@@ -75,6 +39,7 @@ export const catalog: { title: string; groups: { title: string; items: CatalogIt
       },
       {
         title: "Searching",
+        kind: "search",
         items: [
           { name: "Linear search", slug: "linear-search" },
           { name: "Binary search", slug: "binary-search" },
@@ -82,6 +47,7 @@ export const catalog: { title: string; groups: { title: string; items: CatalogIt
       },
       {
         title: "Trees",
+        kind: "tree",
         items: [
           { name: "Binary search tree", slug: "binary-search-tree" },
           { name: "Depth-first traversal", slug: "depth-first-traversal" },
@@ -90,6 +56,7 @@ export const catalog: { title: string; groups: { title: string; items: CatalogIt
       },
       {
         title: "Graphs",
+        kind: "graph",
         items: [
           { name: "Breadth-first search", slug: "breadth-first-search" },
           { name: "Depth-first search", slug: "depth-first-search" },
@@ -104,3 +71,8 @@ export const catalog: { title: string; groups: { title: string; items: CatalogIt
     ],
   },
 ];
+
+/** Every sidebar link that has a page, with the kind of page that draws it. */
+export const pages: { slug: string; kind: PageKind }[] = catalog.flatMap((section) =>
+  section.groups.flatMap((group) => group.items.flatMap((item) => (item.slug ? [{ slug: item.slug, kind: group.kind }] : []))),
+);

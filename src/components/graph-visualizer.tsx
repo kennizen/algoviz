@@ -1,4 +1,5 @@
 import type { GraphAlgorithm, GraphInput as Input } from "@/algorithms/graph-frame";
+import { graphs } from "@/algorithms/graph-list";
 import { GraphInput } from "./graph-input";
 import { GraphStage } from "./graph-stage";
 import { Visualizer } from "./visualizer";
@@ -33,4 +34,12 @@ export function GraphVisualizer({ graph }: { graph: GraphAlgorithm }) {
       input={(run) => <GraphInput initial={initial} options={graph} onSubmit={run} />}
     />
   );
+}
+
+/** The page for one graph algorithm, found by its slug. The app loads this file only when a graph page opens. */
+export default function GraphPage({ slug }: { slug: string }) {
+  const graph = graphs.find((each) => each.slug === slug);
+  if (!graph) return null;
+  // The key gives each algorithm its own player, so nothing carries over.
+  return <GraphVisualizer key={slug} graph={graph} />;
 }

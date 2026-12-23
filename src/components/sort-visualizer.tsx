@@ -1,4 +1,5 @@
 import type { SortAlgorithm } from "@/algorithms/sort-frame";
+import { sorts } from "@/algorithms/sort-list";
 import { InfoHint } from "./info-hint";
 import { CountsRow } from "./counts-row";
 import { NumberInput } from "./number-input";
@@ -40,4 +41,12 @@ export function SortVisualizer({ sort }: { sort: SortAlgorithm }) {
       input={(run) => <NumberInput initial={sample} maxValue={sort.maxValue} onSubmit={run} />}
     />
   );
+}
+
+/** The page for one sort algorithm, found by its slug. The app loads this file only when a sort page opens. */
+export default function SortPage({ slug }: { slug: string }) {
+  const sort = sorts.find((each) => each.slug === slug);
+  if (!sort) return null;
+  // The key gives each algorithm its own player, so nothing carries over.
+  return <SortVisualizer key={slug} sort={sort} />;
 }

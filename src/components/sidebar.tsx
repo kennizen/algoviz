@@ -1,16 +1,15 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useId, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router";
-import { catalog, type CatalogItem } from "@/algorithms/catalog";
+import { catalog, type CatalogGroup, type CatalogItem, type PageKind } from "@/algorithms/catalog";
+import { preload } from "./pages";
 import { Tooltip } from "./tooltip";
-
-type Group = (typeof catalog)[number]["groups"][number];
 
 const calm = { type: "spring", visualDuration: 0.3, bounce: 0 } as const;
 // At least one line tall. A long name wraps onto a second line with room between them.
 const row = "relative flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-sm leading-5";
 
-function Item({ item, pillId, onNavigate }: { item: CatalogItem; pillId: string; onNavigate?: () => void }) {
+function Item({ item, kind, pillId, onNavigate }: { item: CatalogItem; kind: PageKind; pillId: string; onNavigate?: () => void }) {
   if (!item.slug) {
     return (
       <span className={`${row} justify-between text-muted`}>
@@ -20,7 +19,14 @@ function Item({ item, pillId, onNavigate }: { item: CatalogItem; pillId: string;
     );
   }
   return (
-    <NavLink to={`/${item.slug}`} onClick={onNavigate} className={`${row} transition-colors hover:bg-panel/60`}>
+    <NavLink
+      to={`/${item.slug}`}
+      onClick={onNavigate}
+      // Start loading the page while the pointer is still on its way to the click.
+      onPointerEnter={() => preload(kind)}
+      onFocus={() => preload(kind)}
+      className={`${row} transition-colors hover:bg-panel/60`}
+    >
       {({ isActive }) => (
         <>
           {isActive && (
@@ -58,7 +64,7 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 /** One collapsible group. It starts open when it holds the current page. */
-function Accordion({ group, pillId, onNavigate }: { group: Group; pillId: string; onNavigate?: () => void }) {
+function Accordion({ group, pillId, onNavigate }: { group: CatalogGroup; pillId: string; onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const holdsCurrentPage = group.items.some((item) => item.slug && pathname === `/${item.slug}`);
   const [open, setOpen] = useState(holdsCurrentPage);
@@ -97,7 +103,7 @@ function Accordion({ group, pillId, onNavigate }: { group: Group; pillId: string
             <ul className="mb-1 ml-3.5 mt-0.5 space-y-px border-l border-line pl-2">
               {group.items.map((item) => (
                 <li key={item.name}>
-                  <Item item={item} pillId={pillId} onNavigate={onNavigate} />
+                  <Item item={item} kind={group.kind} pillId={pillId} onNavigate={onNavigate} />
                 </li>
               ))}
             </ul>

@@ -1,10 +1,12 @@
 import { motion } from "motion/react";
-import { useId, useState, type ReactNode } from "react";
-import { useStore } from "zustand";
+import { useCallback, useId, useState, type ReactNode } from "react";
+import { useStore, type StoreApi } from "zustand";
 import type { PageAlgorithm } from "@/algorithms/sort-frame";
-import { BASE_DELAY_MS, createPlayer } from "@/engine/player";
+import { BASE_DELAY_MS, createPlayer, type PlayerState } from "@/engine/player";
+import type { CodeLine } from "@/engine/types";
 import { record } from "@/engine/record";
 import { CodePanel } from "./code-panel";
+import { InputSlot } from "./input-slot";
 import { PlayerControls } from "./player-controls";
 import { Segmented } from "./segmented";
 import { Tooltip } from "./tooltip";
@@ -29,17 +31,12 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
   const variant = algorithm.variants.find((v) => v.id === variantId) ?? algorithm.variants[0];
   const [current, setCurrent] = useState(initial);
   const [player] = useState(() => createPlayer(record(variant, initial)));
-  const step = useStore(player, (s) => s.steps[s.index]);
-  const playing = useStore(player, (s) => s.playing);
-  const speed = useStore(player, (s) => s.speed);
+  // The page reads no step itself. Only the parts that change with each step subscribe to it, below.
   usePlayback(player);
 
   /** Below xl the code sits behind a "Show code" button. From xl up it is always shown. */
   const [codeOpen, setCodeOpen] = useState(false);
   const codeId = useId();
-
-  // Each move finishes before the next step arrives, at any speed.
-  const duration = Math.min(0.65, (BASE_DELAY_MS / speed / 1000) * 0.75);
 
   // Steps point at lines of one listing, so switching the code also switches the animation.
   const chooseVariant = (id: string) => {
@@ -48,13 +45,16 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
     player.getState().load(record(next, current));
   };
 
-  const run = (next: Input) => {
-    setCurrent(next);
-    player.getState().load(record(variant, next));
-  };
+  // Kept the same between renders, so the input form does not redraw on every step.
+  const run = useCallback(
+    (next: Input) => {
+      setCurrent(next);
+      player.getState().load(record(variant, next));
+    },
+    [player, variant],
+  );
 
   const variantOptions = algorithm.variants.map((v) => ({ value: v.id, label: v.label }));
-  const total = count(step.state);
 
   return (
     // From lg up the page is exactly the window's height and never scrolls. The bars take whatever height is left.
@@ -81,31 +81,7 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
       {/* One column below xl. From xl up the code gets its own column on the right, beside both rows. */}
       <div className="flex flex-col gap-8 lg:min-h-0 lg:flex-1 lg:gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_29rem] xl:grid-rows-[minmax(0,1fr)_auto] xl:gap-x-8">
         <section aria-label="Visualization" className="flex min-w-0 flex-col gap-5 lg:min-h-0 lg:flex-1 lg:gap-3 xl:col-start-1 xl:row-start-1">
-          {/* The bars and the sentence about them share one card, so the sentence reads as a caption. */}
-          {/* Kept quiet on purpose: a faint fill and no outline, so the bars stay the focus. */}
-          <div className="flex flex-col overflow-hidden rounded-2xl bg-surface/50 lg:min-h-0 lg:flex-1">
-            <div className="h-96 px-2 pt-6 sm:px-4 lg:h-auto lg:min-h-48 lg:flex-1 lg:pt-3">
-              {stage(step.state, duration)}
-            </div>
-            {/* A fixed height that fits the longest sentence, so the page never jumps between steps. */}
-            <div className="flex min-h-26 shrink-0 items-center justify-between gap-6 border-t border-line/60 px-5 py-4 sm:min-h-22 lg:min-h-18 lg:py-3">
-              {/* Announced only when stepping by hand: autoplay would flood a screen reader. */}
-              <div aria-live={playing ? "off" : "polite"} className="text-base leading-6 sm:text-lg sm:leading-7 lg:text-base lg:leading-6">
-                <motion.p
-                  key={step.note}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: duration * 0.6 }}
-                >
-                  {step.note}
-                </motion.p>
-              </div>
-              <p className="shrink-0 text-right text-sm leading-6 text-muted lg:text-xs lg:leading-5">
-                <span className="block font-mono text-lg tabular-nums text-ink lg:text-base">{total.value}</span>
-                {total.label}
-              </p>
-            </div>
-          </div>
+          <StageCard player={player} stage={stage} count={count} />
           <ul className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 text-sm text-muted lg:text-xs">
             {algorithm.legend.map(({ tone, label }) => (
               <li key={tone} className="flex items-center gap-2">
@@ -141,14 +117,66 @@ export function Visualizer<Input, State>({ algorithm, initial, stage, count, fac
                 <Segmented legend="Version" options={variantOptions} value={variant.id} onChange={chooseVariant} />
               )}
             </div>
-            <CodePanel code={variant.code} active={step.line} />
+            <LiveCode player={player} code={variant.code} />
           </div>
         </aside>
 
         <div className="lg:shrink-0 xl:col-start-1 xl:row-start-2">
-          {input(run)}
+          <InputSlot input={input} run={run} />
         </div>
       </div>
     </motion.div>
   );
+}
+
+/** The animation and its sentence. It subscribes to the current step, so it is the part that redraws as the steps play. */
+function StageCard<State>({
+  player,
+  stage,
+  count,
+}: {
+  player: StoreApi<PlayerState<State>>;
+  stage: (state: State, duration: number) => ReactNode;
+  count: (state: State) => { value: number; label: string };
+}) {
+  const step = useStore(player, (s) => s.steps[s.index]);
+  const playing = useStore(player, (s) => s.playing);
+  const speed = useStore(player, (s) => s.speed);
+  // Each move finishes before the next step arrives, at any speed.
+  const duration = Math.min(0.65, (BASE_DELAY_MS / speed / 1000) * 0.75);
+  const total = count(step.state);
+
+  // The bars and the sentence about them share one card, so the sentence reads as a caption.
+  // Kept quiet on purpose: a faint fill and no outline, so the bars stay the focus.
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl bg-surface/50 lg:min-h-0 lg:flex-1">
+      <div className="h-96 px-2 pt-6 sm:px-4 lg:h-auto lg:min-h-48 lg:flex-1 lg:pt-3">
+        {stage(step.state, duration)}
+      </div>
+      {/* A fixed height that fits the longest sentence, so the page never jumps between steps. */}
+      <div className="flex min-h-26 shrink-0 items-center justify-between gap-6 border-t border-line/60 px-5 py-4 sm:min-h-22 lg:min-h-18 lg:py-3">
+        {/* Announced only when stepping by hand: autoplay would flood a screen reader. */}
+        <div aria-live={playing ? "off" : "polite"} className="text-base leading-6 sm:text-lg sm:leading-7 lg:text-base lg:leading-6">
+          <motion.p
+            key={step.note}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: duration * 0.6 }}
+          >
+            {step.note}
+          </motion.p>
+        </div>
+        <p className="shrink-0 text-right text-sm leading-6 text-muted lg:text-xs lg:leading-5">
+          <span className="block font-mono text-lg tabular-nums text-ink lg:text-base">{total.value}</span>
+          {total.label}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** The listing, with the line the current step ran highlighted. */
+function LiveCode<State>({ player, code }: { player: StoreApi<PlayerState<State>>; code: CodeLine[] }) {
+  const active = useStore(player, (s) => s.steps[s.index].line);
+  return <CodePanel code={code} active={active} />;
 }

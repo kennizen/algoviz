@@ -71,7 +71,7 @@ listing  →  traceListing()  →  stops  →  traced() explains and draws  → 
 
 1. **Write the listing.** Create `src/algorithms/<name>.ts` and write the code as a list of lines. Give every line that runs an `id`.
 2. **Explain it.** Write `explain`, which gives one sentence for each line id, and `draw`, which turns the listing's variables into a frame. Pass both to `traced()` to get the `run` function.
-3. **Register it.** Export it and add it to the right list in `catalog.ts` (`sorts`, `searches`, `trees` or `graphs`), with a sidebar entry and a `slug`.
+3. **Register it.** Export it and add it to the list for its kind of page (`sort-list.ts`, `search-list.ts`, `tree-list.ts` or `graph-list.ts`), then give it a sidebar entry with the same `slug` in `catalog.ts`. Each kind of page loads on its own the first time it opens, so the sidebar never pulls in algorithm code.
 
 The page, controls and code panel all work from that.
 

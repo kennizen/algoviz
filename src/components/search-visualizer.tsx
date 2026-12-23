@@ -1,4 +1,5 @@
 import type { SearchAlgorithm, SearchInput as Input } from "@/algorithms/sort-frame";
+import { searches } from "@/algorithms/search-list";
 import { InfoHint } from "./info-hint";
 import { SearchInput } from "./search-input";
 import { SortStage } from "./sort-stage";
@@ -32,4 +33,12 @@ export function SearchVisualizer({ search }: { search: SearchAlgorithm }) {
       input={(run) => <SearchInput initial={initial} sortFirst={search.needsSorted} onSubmit={run} />}
     />
   );
+}
+
+/** The page for one search algorithm, found by its slug. The app loads this file only when a search page opens. */
+export default function SearchPage({ slug }: { slug: string }) {
+  const search = searches.find((each) => each.slug === slug);
+  if (!search) return null;
+  // The key gives each algorithm its own player, so nothing carries over.
+  return <SearchVisualizer key={slug} search={search} />;
 }

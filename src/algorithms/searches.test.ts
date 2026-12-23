@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { record } from "@/engine/record";
 import { binarySearch } from "./binary-search";
-import { searches } from "./catalog";
 import { linearSearch } from "./linear-search";
+import { searches } from "./search-list";
 import type { SearchInput } from "./sort-frame";
 import { expectBareBones, expectFitsPanel, runListing, seededRandom } from "./test-helpers";
 

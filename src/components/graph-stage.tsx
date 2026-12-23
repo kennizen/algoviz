@@ -2,6 +2,8 @@ import { AnimatePresence, motion, type Transition } from "motion/react";
 import type { DistanceMatrix, EdgeTone, GraphFrame, GraphStrip } from "@/algorithms/graph-frame";
 import type { Tone } from "@/algorithms/sort-frame";
 
+const round = (n: number) => Math.round(n * 100) / 100;
+
 /** Sizes in the units of the drawing, which is 100 wide and 82 tall. */
 const RADIUS = 5.2;
 const RING = 7;
@@ -47,8 +49,10 @@ export function GraphStage({ frame, duration }: Props) {
     const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
     const tip = { x: b.x - ux * (RADIUS + 0.5), y: b.y - uy * (RADIUS + 0.5) };
     const base = { x: tip.x - ux * ARROW_LENGTH, y: tip.y - uy * ARROW_LENGTH };
-    const arrow = `${tip.x},${tip.y} ${base.x - uy * ARROW_HALF},${base.y + ux * ARROW_HALF} ${base.x + uy * ARROW_HALF},${base.y - ux * ARROW_HALF}`;
-    return { x1: a.x + ux * RADIUS, y1: a.y + uy * RADIUS, x2: base.x, y2: base.y, arrow };
+    // Two decimals is far finer than a pixel in a 100-unit picture, and keeps the markup short.
+    const point = (x: number, y: number) => `${round(x)},${round(y)}`;
+    const arrow = `${point(tip.x, tip.y)} ${point(base.x - uy * ARROW_HALF, base.y + ux * ARROW_HALF)} ${point(base.x + uy * ARROW_HALF, base.y - ux * ARROW_HALF)}`;
+    return { x1: round(a.x + ux * RADIUS), y1: round(a.y + uy * RADIUS), x2: round(base.x), y2: round(base.y), arrow };
   };
 
   return (

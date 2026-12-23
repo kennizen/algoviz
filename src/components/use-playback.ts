@@ -1,18 +1,26 @@
 import { useEffect } from "react";
-import { useStore, type StoreApi } from "zustand";
+import type { StoreApi } from "zustand";
 import { BASE_DELAY_MS, type PlayerState } from "@/engine/player";
 
 /** Drives the clock and keyboard for a player. Call it once per player. */
 export function usePlayback<State>(player: StoreApi<PlayerState<State>>) {
-  const index = useStore(player, (s) => s.index);
-  const playing = useStore(player, (s) => s.playing);
-  const speed = useStore(player, (s) => s.speed);
-
+  // The clock listens to the store directly, so the page around it does not redraw on every step.
   useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => player.getState().tick(), BASE_DELAY_MS / speed);
-    return () => clearTimeout(timer);
-  }, [player, playing, index, speed]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = ({ playing, speed }: PlayerState<State>) => {
+      clearTimeout(timer);
+      if (playing) timer = setTimeout(() => player.getState().tick(), BASE_DELAY_MS / speed);
+    };
+    const unsubscribe = player.subscribe((now, before) => {
+      const moved = now.index !== before.index || now.steps !== before.steps;
+      if (moved || now.playing !== before.playing || now.speed !== before.speed) schedule(now);
+    });
+    schedule(player.getState());
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, [player]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
