@@ -333,6 +333,15 @@ interface Context {
   compared: number;
   /** Range: the keys found so far. */
   found: number[];
+  /**
+   * Nodes whose keys are being shifted right before their count goes up, by identity.
+   * They show one more slot, so no key drops out of the picture while it moves.
+   */
+  widen: Set<number>;
+  /** The node a split took the middle key from. It shows that key, moving up, until the key lands in the parent. */
+  lifting: number | null;
+  /** The pointers from the step before, kept while makeNode runs, so the caller's pointers do not blink out. */
+  held: Partial<Pick<Locals, "node" | "parent" | "full" | "right" | "top">>;
 }
 
 const idOf = (node: BNode) => identity(node);
@@ -497,8 +506,36 @@ function explainSplit(id: string, before: Locals, after: Locals, context: Contex
   }
 }
 
+/** Notes which node is mid-shift, and which one a middle key is leaving, so the picture keeps every key in view. */
+function trackShifts(id: string, before: Locals, context: Context, plus: boolean) {
+  switch (id) {
+    // The parent makes room for the middle key, then counts it.
+    case "room":
+      context.widen.add(idOf(before.parent!));
+      break;
+    case "count":
+      context.widen.delete(idOf(before.parent!));
+      break;
+    // The leaf makes room for the new key, then counts it.
+    case "leafI":
+      context.widen.add(idOf(before.node!));
+      break;
+    case "grow":
+      context.widen.delete(idOf(before.node!));
+      break;
+    // In a B-tree, and inside a B+ tree, the middle key leaves full. A B+ leaf keeps a copy in right instead.
+    case "shrink":
+      if (!plus || !before.full!.leaf) context.lifting = idOf(before.full!);
+      break;
+    case "lift":
+      context.lifting = null;
+      break;
+  }
+}
+
 function explainInsert(plus: boolean) {
   return ({ id, before, after }: Stopped<Locals>, context: Context): string => {
+    trackShifts(id, before, context, plus);
     // splitChild and makeNode lines. Only splitChild has full, so its isLeaf is the split's.
     const split = id === "isLeaf" && !before.full ? null : explainSplit(id, before, after, context, plus);
     if (split !== null) return split;
@@ -707,22 +744,47 @@ const HEIGHT = 6.4;
 /** Lays out the tree: leaves side by side, each parent centred over its children. Returns each node's box. */
 function layoutTree(root: BNode, context: Context, floating: BNode[], plus: boolean, scene: Scene) {
   const boxes = new Map<number, SceneBox>();
-  const width = (node: BNode) => Math.max(node.n, 1) * CELL;
+  // A node mid-shift shows one more slot, and one losing its middle key still shows it, so no key drops out of view.
+  const widened = (node: BNode) => (context.widen.has(idOf(node)) ? 1 : 0);
+  const keyCount = (node: BNode) => node.n + widened(node) + (context.lifting === idOf(node) ? 1 : 0);
+  const childCount = (node: BNode) => node.n + 1 + widened(node);
+  /** The children to lay out, each once: while children shift right, one child sits in two slots for a moment. */
+  const childrenOf = (node: BNode) => {
+    const seen = new Set<number>();
+    const out: BNode[] = [];
+    for (let c = 0; c < childCount(node); c++) {
+      const child = node.children[c];
+      if (child && !seen.has(idOf(child))) {
+        seen.add(idOf(child));
+        out.push(child);
+      }
+    }
+    return out;
+  };
+  const width = (node: BNode) => Math.max(keyCount(node), 1) * CELL;
   const span = (node: BNode): number => {
     // B+ leaves sit further apart, to leave room for the arrow from each leaf to the next.
     if (node.leaf || node.n === 0 && node.children.length === 0) return width(node) + (plus ? LEAF_GAP : GAP);
     let total = 0;
-    for (let c = 0; c <= node.n; c++) if (node.children[c]) total += span(node.children[c]);
+    for (const child of childrenOf(node)) total += span(child);
     return Math.max(total, width(node) + GAP);
   };
   const total = span(root);
   const scale = total > 98 ? 98 / total : 1;
   const place = (node: BNode, depth: number, left: number) => {
     const own = span(node);
-    const cells = node.keys.slice(0, node.n).map((key, k) => ({
-      text: String(key),
-      tone: context.cell && context.cell[0] === idOf(node) && context.cell[1] === k ? context.cell[2] : (context.nodes.get(idOf(node)) ?? "idle"),
-    }));
+    const cells: { text: string; tone: Tone }[] = [];
+    for (let k = 0; k < keyCount(node); k++) {
+      const key = node.keys[k];
+      const marked = context.cell && context.cell[0] === idOf(node) && context.cell[1] === k ? context.cell[2] : null;
+      // The middle key on its way up to the parent.
+      const leaving = context.lifting === idOf(node) && k === node.n;
+      cells.push({
+        text: key === undefined ? "" : String(key),
+        // A slot opened for a shift stays plain until a key moves into it.
+        tone: key === undefined ? "idle" : (marked ?? (leaving ? "current" : (context.nodes.get(idOf(node)) ?? "idle"))),
+      });
+    }
     boxes.set(idOf(node), {
       key: String(idOf(node)),
       x: (left + own / 2) * scale + (100 - total * scale) / 2,
@@ -736,9 +798,7 @@ function layoutTree(root: BNode, context: Context, floating: BNode[], plus: bool
     });
     if (node.leaf) return;
     let at = left;
-    for (let c = 0; c <= node.n; c++) {
-      const child = node.children[c];
-      if (!child) continue;
+    for (const child of childrenOf(node)) {
       place(child, depth + 1, at);
       at += span(child);
     }
@@ -763,12 +823,17 @@ function layoutTree(root: BNode, context: Context, floating: BNode[], plus: bool
   const drawEdges = (node: BNode) => {
     if (node.leaf) return;
     const box = boxes.get(idOf(node))!;
-    for (let c = 0; c <= node.n; c++) {
+    const drawn = new Set<number>();
+    for (let c = 0; c < childCount(node); c++) {
       const child = node.children[c];
       if (!child || !boxes.has(idOf(child))) continue;
       const to = boxes.get(idOf(child))!;
-      const x1 = box.x - box.w / 2 + (node.n === 0 ? box.w / 2 : c * CELL);
-      scene.links.push({ key: `edge ${idOf(child)}`, x1, y1: box.y + HEIGHT / 2, x2: to.x, y2: to.y - HEIGHT / 2 - 0.4, tone: "idle", arrow: false });
+      const x1 = box.x - box.w / 2 + (keyCount(node) === 0 ? box.w / 2 : c * CELL);
+      // A child in two slots for a moment, while children shift right, gets a second edge with its own key.
+      const again = drawn.has(idOf(child));
+      scene.links.push({ key: `edge ${idOf(child)}${again ? ` from ${c}` : ""}`, x1, y1: box.y + HEIGHT / 2, x2: to.x, y2: to.y - HEIGHT / 2 - 0.4, tone: "idle", arrow: false });
+      if (again) continue;
+      drawn.add(idOf(child));
       drawEdges(child);
     }
   };
@@ -778,11 +843,14 @@ function layoutTree(root: BNode, context: Context, floating: BNode[], plus: bool
     const leaves: BNode[] = [];
     const collect = (node: BNode) => {
       if (node.leaf) leaves.push(node);
-      else for (let c = 0; c <= node.n; c++) if (node.children[c]) collect(node.children[c]);
+      else for (const child of childrenOf(node)) collect(child);
     };
     collect(root);
+    const linked = new Set<number>();
     for (const node of [...leaves, ...floating]) {
-      if (!node.next) continue;
+      // A new leaf can be both hung in the tree and still held by a variable: link it once.
+      if (!node.next || linked.has(idOf(node))) continue;
+      linked.add(idOf(node));
       const from = boxes.get(idOf(node));
       const to = boxes.get(idOf(node.next));
       if (!from || !to) continue;
@@ -806,12 +874,16 @@ function drawB(after: Locals, context: Context, plus: boolean, strips: Structure
   const world = after.$args![0];
   const tree = "root" in world ? (world as BTree) : null;
   const root = tree ? tree.root : (world as BNode);
-  const floating = [after.top, after.right].filter((node): node is BNode => !!node);
+  // Inside makeNode, the caller's variables are out of sight but still there. Keep showing them for those steps.
+  const inMakeNode = typeof after.leaf === "boolean";
+  if (!inMakeNode) context.held = { node: after.node, parent: after.parent, full: after.full, right: after.right, top: after.top };
+  const shown = context.held;
+  const floating = [shown.top, shown.right].filter((node): node is BNode => !!node);
   const boxes = layoutTree(root, context, floating, plus, scene);
   const marks: Parameters<typeof pointers>[1] = [];
   for (const name of ["node", "parent", "full", "right", "top"] as const) {
-    const node = after[name];
-    if (node && typeof node === "object") marks.push({ name, box: boxes.get(idOf(node)), side: name === "parent" ? "above" : "below", tone: "current" });
+    const node = shown[name];
+    if (node && typeof node === "object") marks.push({ name, box: boxes.get(idOf(node)), side: name === "parent" ? ["above", "right", "left"] : ["below", "right", "left"], tone: "current" });
   }
   pointers(scene, marks);
   return {
@@ -822,7 +894,7 @@ function drawB(after: Locals, context: Context, plus: boolean, strips: Structure
   };
 }
 
-const start = (): Context => ({ nodes: new Map(), cell: null, result: null, compared: 0, found: [] });
+const start = (): Context => ({ nodes: new Map(), cell: null, result: null, compared: 0, found: [], widen: new Set(), lifting: null, held: {} });
 
 function returnedStrip(context: Context) {
   return strip("Returned", context.result === null ? "not yet" : "by the call", context.result === null ? [] : [context.result], "found");

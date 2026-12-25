@@ -50,7 +50,10 @@ function compile(code: CodeLine[], watch: string[]): Compiled {
   const entry = /function (\w+)/.exec(source)?.[1];
   if (!entry) throw new Error("The listing has no function to run.");
 
-  const result = new Function("__pause", `${source}\nreturn ${entry};`) as Compiled;
+  // Every watched name is declared once around the listing. A helper function that lacks one of them then reads
+  // undefined, not a browser global of the same name, such as window.top or window.parent.
+  const shadows = watch.length > 0 ? `var ${watch.join(", ")};\n` : "";
+  const result = new Function("__pause", `${shadows}${source}\nreturn ${entry};`) as Compiled;
   forCode.set(key, result);
   return result;
 }

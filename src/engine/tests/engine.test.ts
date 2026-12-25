@@ -72,6 +72,26 @@ describe("traceListing", () => {
     expect(stops.map((s) => s.locals.total)).toEqual([undefined, 0, 0, 1, 1, 2, 2]);
     expect(stops[0].locals.i).toBeUndefined();
   });
+
+  it("never reads a browser global when a helper lacks a watched name", () => {
+    // In a browser, window.parent and window.top exist. A helper without its own `parent` must not see them.
+    const helpers = [
+      { text: "function outer(parent) {" },
+      { text: "  return inner();" },
+      { text: "}" },
+      { text: "function inner() {" },
+      { text: "  return 1;" },
+      { text: "}" },
+    ];
+    const global = globalThis as { parent?: unknown };
+    global.parent = { fromTheBrowser: true };
+    try {
+      const { stops } = traceListing(helpers, ["parent"], [7]);
+      expect(stops.map((s) => s.locals.parent)).toEqual([7, undefined]);
+    } finally {
+      delete global.parent;
+    }
+  });
 });
 
 describe("parseTarget", () => {

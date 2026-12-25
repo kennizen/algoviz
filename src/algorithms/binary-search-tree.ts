@@ -85,6 +85,13 @@ interface Context {
   result: string | null;
   /** Where each node was last drawn, so a node taken out of the tree drops from where it was. */
   places: Map<number, { x: number; y: number }>;
+  /** Delete: the node cut out of the tree. It stays in view, faded, whichever call holds it. */
+  removed: TreeNode | null;
+  /**
+   * Recursive only: on a return line, the variables of the call that returns. After the line runs, the caller's
+   * variables are in scope, so without this the pointers would jump up a level before the sentence says so.
+   */
+  frame: Locals | null;
 }
 
 /** Hangs a new node from the node holding parentValue in the page's copy of the tree. */
@@ -519,12 +526,14 @@ function explainDeleteRecursive({ id, before, after }: Stopped<Locals>, context:
     case "noLeft":
       if (node!.left === null) {
         context.marks.set(identity(node!), "ruledOut");
+        context.removed = node!;
         return `${node!.value} has no left child. Return its right child, ${valueOf(node!.right)}, to take its place.`;
       }
       return `${node!.value} has a left child.`;
     case "noRight":
       if (node!.right === null) {
         context.marks.set(identity(node!), "ruledOut");
+        context.removed = node!;
         return `${node!.value} has no right child. Return its left child, ${valueOf(node!.left)}, to take its place.`;
       }
       return `It has a right child too. Its place goes to the next bigger value: the smallest on its right.`;
@@ -564,6 +573,8 @@ function drawBst(
   context: Context,
   tone: (node: TreeNode) => Tone,
   strips: StructureFrame["strips"],
+  /** A node cut out of the tree, drawn faded below where it was, with no pointer of its own. */
+  removed: TreeNode | null = null,
 ): StructureFrame {
   const scene: Scene = emptyScene(100, 64);
   const layoutOf = (node: TreeNode | null): LayoutNode | null =>
@@ -583,7 +594,7 @@ function drawBst(
     boxes.set(key, { key: String(key), x, y, w: NODE, h: NODE, round: true, text: String(node.value), tone: tone(node) });
   }
   // A node that only a variable points at: the new node before it is hung, or one just cut out.
-  for (const node of Object.values(locals)) {
+  for (const node of [...Object.values(locals), removed]) {
     if (!node || boxes.has(identity(node))) continue;
     const key = identity(node);
     const last = context.places.get(key);
@@ -597,7 +608,8 @@ function drawBst(
   }
   scene.boxes.push(...boxes.values());
   for (const [from, to] of parents) scene.links.push(linkBetween(`edge ${to}`, boxes.get(Number(from))!, boxes.get(Number(to))!, "idle", false));
-  for (const [key, box] of boxes) context.places.set(key, { x: box.x, y: box.y });
+  // Only nodes in the tree record their place, so one that has dropped out stays put instead of sinking every step.
+  for (const key of nodes.keys()) context.places.set(key, { x: boxes.get(key)!.x, y: boxes.get(key)!.y });
 
   const marks: Parameters<typeof pointers>[1] = [];
   for (const [name, node] of Object.entries(locals)) if (node) marks.push({ name, box: boxes.get(identity(node)), side: ["below", "right", "left", "above"], tone: "current" });
@@ -632,6 +644,8 @@ const start = ({ values, value }: StructureInput): Context => ({
   stack: [],
   result: null,
   places: new Map(),
+  removed: null,
+  frame: null,
 });
 
 const args = ({ values, value }: StructureInput) => [buildTree(values), value];
@@ -676,12 +690,18 @@ function variant(
   explain: (stop: Stopped<Locals>, context: Context) => string,
   draw: (after: Locals, context: Context) => StructureFrame,
 ) {
+  // A recursive call's return line shows that call's own pointers. The tree still shows what the line left.
+  const textOf = new Map(code.map((line) => [line.id, line.text]));
+  const explainLine = (stop: Stopped<Locals>, context: Context) => {
+    context.frame = id === "recursive" && /\breturn\b/.test(textOf.get(stop.id) ?? "") ? stop.before : null;
+    return explain(stop, context);
+  };
   return {
     id,
     label: id === "iterative" ? "Iterative" : "Recursive",
     space,
     code,
-    run: traced<Locals, Context, StructureInput, StructureFrame>(code, { watch, deep: true, start, args, finish: () => ({}) as Locals, explain, draw }),
+    run: traced<Locals, Context, StructureInput, StructureFrame>(code, { watch, deep: true, start, args, finish: () => ({}) as Locals, explain: explainLine, draw }),
   };
 }
 
@@ -731,7 +751,7 @@ export const binarySearchTree = structure({
         ),
         // One call for each level walked down.
         variant("recursive", insertRecursive, "O(h)", ["value", "node"], explainInsertRecursive, (after, context) =>
-          drawBst(after.$args![0], pick(after, ["node"]), context, insertTone(context), insertStrips(context)),
+          drawBst(after.$args![0], pick(context.frame ?? after, ["node"]), context, insertTone(context), insertStrips(context)),
         ),
       ],
     },
@@ -747,7 +767,7 @@ export const binarySearchTree = structure({
           drawBst(after.$args![0], pick(after, ["node"]), context, markTone(context), answerStrips("Looking for", after.$args![1], context)),
         ),
         variant("recursive", searchRecursive, "O(h)", ["value", "node"], explainSearchRecursive, (after, context) =>
-          drawBst(after.$args![0], pick(after, ["node"]), context, markTone(context), answerStrips("Looking for", after.$args![1], context)),
+          drawBst(after.$args![0], pick(context.frame ?? after, ["node"]), context, markTone(context), answerStrips("Looking for", after.$args![1], context)),
         ),
       ],
     },
@@ -770,7 +790,7 @@ export const binarySearchTree = structure({
             drawBst(rootOf(after, true), pick(after, ["node", "parent", "next"]), context, markTone(context), answerStrips("Deleting", after.$args![1], context)),
         ),
         variant("recursive", deleteRecursive, "O(h)", ["value", "node", "next"], explainDeleteRecursive, (after, context) =>
-          drawBst(rootOf(after, true), pick(after, ["node", "next"]), context, markTone(context), answerStrips("Deleting", after.$args![1], context)),
+          drawBst(rootOf(after, true), pick(context.frame ?? after, ["node", "next"]), context, markTone(context), answerStrips("Deleting", after.$args![1], context), context.removed),
         ),
       ],
     },

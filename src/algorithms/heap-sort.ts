@@ -177,9 +177,9 @@ function explain({ id, before, after }: Stopped<Locals>, context: Context): stri
     case "hold":
       return `Keep ${value(before.first!)} safe in temp.`;
     case "slideLeft":
-      return `Copy ${value(before.second!)} into the first place.`;
+      return `Copy ${value(before.second!)} over ${value(before.first!)}.`;
     case "place":
-      return `Put ${before.temp!.value} from temp into the second place.`;
+      return `Put ${before.temp!.value} from temp where ${value(before.second!)} was.`;
 
     default:
       throw new Error(`No sentence for line "${id}".`);

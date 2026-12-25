@@ -236,9 +236,11 @@ function explain({ id, before, after }: Stopped<Locals>, context: Context): stri
     case "slideLeft":
       return before.first === before.second
         ? `Copy ${value(before.second!)} onto itself.`
-        : `Copy ${value(before.second!)} into the first place.`;
+        : `Copy ${value(before.second!)} over ${value(before.first!)}.`;
     case "place":
-      return `Put ${before.temp!.value} from temp into the second place.`;
+      return before.first === before.second
+        ? `Put ${before.temp!.value} back from temp. Nothing moved.`
+        : `Put ${before.temp!.value} from temp where ${value(before.second!)} was.`;
 
     default:
       throw new Error(`No sentence for line "${id}".`);

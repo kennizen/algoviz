@@ -154,6 +154,7 @@ function boxArea(box: SceneBox): Area {
 /**
  * Puts several pointers on boxes, stacking the ones that share a box so their names never overlap.
  * A mark may list several sides: it takes the first one where its name keeps clear of the other boxes and names.
+ * When none of its sides fits inside the picture, it tries the others, so a name is never cut off at the edge.
  */
 export function pointers(
   scene: Scene,
@@ -163,9 +164,9 @@ export function pointers(
   const taken: Area[] = [];
   for (const { name, box, side, tone, key } of marks) {
     if (!box) continue;
-    const sides = typeof side === "string" ? [side] : side;
-    let chosen: { label: SceneLabel; link: SceneLink; place: string; area: Area } | undefined;
-    for (const option of sides) {
+    const listed = typeof side === "string" ? [side] : side;
+    const others = (["below", "above", "right", "left"] as const).filter((option) => !listed.includes(option));
+    const options = [...listed, ...others].map((option, n) => {
       const place = `${box.key} ${option}`;
       const level = used.get(place) ?? 0;
       const { label, link } = pointerAt(name, box, option, tone, level);
@@ -177,10 +178,15 @@ export function pointers(
         inside &&
         !taken.some((other) => overlaps(area, other)) &&
         !scene.boxes.some((other) => other !== box && overlaps(area, boxArea(other)));
-      if (!chosen || clear) chosen = { label, link, place, area };
-      if (clear) break;
-    }
-    if (!chosen) continue;
+      return { label, link, place, area, inside, clear, mine: n < listed.length };
+    });
+    // A side the mark asked for, clear if it can be. The other sides only when none it asked for fits in the picture.
+    const chosen =
+      options.find((o) => o.mine && o.clear) ??
+      options.find((o) => o.mine && o.inside) ??
+      options.find((o) => o.clear) ??
+      options.find((o) => o.inside) ??
+      options[0];
     const { label, link, place, area } = chosen;
     used.set(place, (used.get(place) ?? 0) + 1);
     taken.push(area);
